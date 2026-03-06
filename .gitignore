@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+소상공인시장진흥공단 상가상권정보 api가이드/
+venv/
+.venv/

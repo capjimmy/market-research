@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>시장조사 분석 도구</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+    <header>
+        <h1>시장조사 분석 도구</h1>
+        <p class="subtitle">공공데이터 기반 지역 상권 분석</p>
+    </header>
+
+    <div class="main-container">
+        <!-- 좌측: 필터 패널 -->
+        <aside class="filter-panel" id="filterPanel">
+            <div class="panel-toggle" id="panelToggle" title="패널 접기/펼치기">◀</div>
+
+            <!-- 분석 유형 선택 (옵션단추) -->
+            <section class="filter-section">
+                <h3>분석 유형</h3>
+                <div class="analysis-options">
+                    <label class="option-card">
+                        <input type="radio" name="analysis" value="population_move" checked>
+                        <span class="option-label">인구이동</span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="analysis" value="business_count">
+                        <span class="option-label">업종별 사업체수</span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="analysis" value="population_density">
+                        <span class="option-label">인구밀도</span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="analysis" value="store_list">
+                        <span class="option-label">상가 목록</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- 지역 선택 -->
+            <section class="filter-section">
+                <h3>지역 선택</h3>
+                <div class="region-selects">
+                    <select id="sidoSelect">
+                        <option value="">-- 시/도 선택 --</option>
+                    </select>
+                    <select id="sigunguSelect" disabled>
+                        <option value="">-- 시/군/구 선택 --</option>
+                    </select>
+                    <input type="text" id="dongInput" placeholder="동/읍/면 입력 (선택)" />
+                </div>
+            </section>
+
+            <!-- 업종 검색 -->
+            <section class="filter-section">
+                <h3>업종 검색</h3>
+                <div class="industry-search">
+                    <input type="text" id="industryInput" placeholder="업종명 입력 (예: 카페, 치킨)" autocomplete="off" />
+                    <div id="industryResults" class="search-results hidden"></div>
+                    <div id="selectedIndustries" class="selected-tags"></div>
+                </div>
+
+                <!-- 업종 카테고리 바로가기 -->
+                <div class="industry-categories" id="industryCategories">
+                    <!-- JS로 동적 생성 -->
+                </div>
+            </section>
+
+            <!-- 기간 선택 -->
+            <section class="filter-section">
+                <h3>기간</h3>
+                <div class="date-selects">
+                    <select id="yearSelect">
+                        <option value="2025">2025년</option>
+                        <option value="2024" selected>2024년</option>
+                        <option value="2023">2023년</option>
+                        <option value="2022">2022년</option>
+                        <option value="2021">2021년</option>
+                        <option value="2020">2020년</option>
+                    </select>
+                    <select id="monthSelect">
+                        <option value="">전체(연간)</option>
+                        <option value="01">1월</option>
+                        <option value="02">2월</option>
+                        <option value="03">3월</option>
+                        <option value="04">4월</option>
+                        <option value="05">5월</option>
+                        <option value="06">6월</option>
+                        <option value="07">7월</option>
+                        <option value="08">8월</option>
+                        <option value="09">9월</option>
+                        <option value="10">10월</option>
+                        <option value="11">11월</option>
+                        <option value="12">12월</option>
+                    </select>
+                </div>
+
+                <!-- 인구이동 전용 옵션 -->
+                <div class="period-compare hidden" id="periodCompare">
+                    <!-- 연령대 필터 -->
+                    <p style="font-size:0.75rem;color:var(--gray-500);margin:8px 0 4px;font-weight:600">연령대 필터</p>
+                    <div class="age-filter">
+                        <div class="age-presets" id="agePresets">
+                            <button class="cat-btn active" data-from="0" data-to="110">전체</button>
+                            <button class="cat-btn" data-from="0" data-to="9">영유아(0~9)</button>
+                            <button class="cat-btn" data-from="10" data-to="19">10대</button>
+                            <button class="cat-btn" data-from="20" data-to="29">20대</button>
+                            <button class="cat-btn" data-from="30" data-to="39">30대</button>
+                            <button class="cat-btn" data-from="40" data-to="49">40대</button>
+                            <button class="cat-btn" data-from="50" data-to="59">50대</button>
+                            <button class="cat-btn" data-from="60" data-to="69">60대</button>
+                            <button class="cat-btn" data-from="70" data-to="110">70+</button>
+                        </div>
+                        <div class="age-custom">
+                            <input type="number" id="ageFrom" min="0" max="110" value="0" placeholder="시작" style="width:70px" />
+                            <span style="font-size:0.8rem;color:var(--gray-400)">~</span>
+                            <input type="number" id="ageTo" min="0" max="110" value="110" placeholder="끝" style="width:70px" />
+                            <span style="font-size:0.72rem;color:var(--gray-400)">세</span>
+                        </div>
+                    </div>
+
+                    <!-- 기간 비교 -->
+                    <label class="option-card" style="margin-top:10px">
+                        <input type="checkbox" id="comparePeriod">
+                        <span class="option-label">기간 비교</span>
+                    </label>
+                    <div class="compare-fields hidden" id="compareFields">
+                        <p style="font-size:0.75rem;color:var(--gray-500);margin:6px 0 4px">비교 기간</p>
+                        <div class="date-selects">
+                            <select id="compareYearSelect">
+                                <option value="2024">2024년</option>
+                                <option value="2023" selected>2023년</option>
+                                <option value="2022">2022년</option>
+                                <option value="2021">2021년</option>
+                                <option value="2020">2020년</option>
+                            </select>
+                            <select id="compareMonthSelect">
+                                <option value="">전체(연간)</option>
+                                <option value="01">1월</option>
+                                <option value="02">2월</option>
+                                <option value="03">3월</option>
+                                <option value="04">4월</option>
+                                <option value="05">5월</option>
+                                <option value="06">6월</option>
+                                <option value="07">7월</option>
+                                <option value="08">8월</option>
+                                <option value="09">9월</option>
+                                <option value="10">10월</option>
+                                <option value="11">11월</option>
+                                <option value="12">12월</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 검색 버튼 -->
+            <button class="btn-search" id="btnSearch">검색</button>
+            <button class="btn-reset" id="btnReset">초기화</button>
+        </aside>
+
+        <!-- 중앙: 지도 + 대시보드 -->
+        <main class="content-area">
+            <!-- 지도 영역 -->
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="map-legend" id="mapLegend">
+                    <!-- JS로 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 대시보드 영역 -->
+            <div class="dashboard" id="dashboard">
+                <div class="dashboard-header">
+                    <h2>통계 대시보드</h2>
+                    <div class="dashboard-summary" id="dashboardSummary"></div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h4>지역별 비교</h4>
+                        <canvas id="chartBar"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4>비율 분석</h4>
+                        <canvas id="chartPie"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4>상세 분석</h4>
+                        <canvas id="chartLine"></canvas>
+                    </div>
+                    <div class="chart-card stats-card" id="statsCard">
+                        <h4>핵심 지표</h4>
+                        <div class="stats-grid" id="statsGrid">
+                            <!-- JS로 동적 생성 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 데이터 테이블 -->
+                <div class="data-table-container">
+                    <h4>상세 데이터</h4>
+                    <div class="table-wrapper">
+                        <table id="dataTable">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 로딩 오버레이 -->
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>데이터를 불러오는 중...</p>
+    </div>
+
+    <!-- 알림 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
